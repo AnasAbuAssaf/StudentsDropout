@@ -59,7 +59,7 @@ cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=SEED)
 # احتمالات كل صف من نموذج لم يرَ هذا الصف
 probs = cross_val_predict(make_pipeline(feats), train[feats], y, cv=cv, groups=train["group_id"], method="predict_proba")
 # فهارس الصفوف المشتبه في تسميتها، مرتبة من الأقل ثقة بتسميتها
-issues = find_label_issues(labels=y, pred_probs=probs, return_indices_ranked_by="self_confidence")
+issues = find_label_issues(labels=y, pred_probs=probs, return_indices_ranked_by="self_confidence", n_jobs=1)
 # أسماء الفئات للعرض
 name = {0: "Graduate", 1: "Dropout"}
 # طابور المراجعة label_issues.csv: التسمية المعطاة والمقترحة ودرجة الثقة

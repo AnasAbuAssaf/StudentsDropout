@@ -1,6 +1,27 @@
-data/*
-!data/.gitkeep
-__pycache__/
+# Python
+pycache/
 *.pyc
 .venv/
+
+# Generated ML artifacts
+models/
+reports/
+feature_repo/
+
+# Generated data
+data/*.parquet
+data/labels_v1.csv
+data/split_ids.csv
+data/quarantine/
+data/valid.parquet
+data/features_pit.parquet
+
+# Keep source dataset
+!data/data.csv
+!data/.gitkeep
+
+# ML experiment tracking
 mlruns/
+
+# Temporary/editor files
+*.save

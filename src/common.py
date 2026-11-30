@@ -9,7 +9,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-
+import os
 import numpy as np
 import pandas as pd
 
@@ -18,7 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 # مسارات المجلدات: البيانات، التقارير، النماذج
 DATA, REPORTS, MODELS = ROOT / "data", ROOT / "reports", ROOT / "models"
 # مسار ملف البيانات الخام
-RAW_CSV ="/kaggle/input/datasets/anasaboassaf/dropout"
+RAW_CSV = os.getenv(
+    "RAW_CSV",
+    str(DATA / "data.csv")
+)
 # إنشاء المجلدات إن لم تكن موجودة (آمن عند التكرار)
 for _d in (DATA / "raw", REPORTS, MODELS, ROOT / "feature_repo" / "data"):
     _d.mkdir(parents=True, exist_ok=True)

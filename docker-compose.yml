@@ -1,0 +1,13 @@
+services:
+  student-dropout:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: student-dropout-ml
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONPATH: "/app/src"
+    command: python src/train.py
