@@ -23,7 +23,8 @@ COPY tests ./tests
 COPY README.md .
 COPY params.yaml .
 COPY dvc.yaml .
+COPY run_pipeline.sh .
 
 RUN mkdir -p models reports data/quarantine
 
-CMD ["python", "src/train.py"]
+CMD ["bash", "run_pipeline.sh"]

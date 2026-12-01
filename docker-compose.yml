@@ -10,4 +10,4 @@ services:
     environment:
       PYTHONUNBUFFERED: "1"
       PYTHONPATH: "/app/src"
-    command: python src/train.py
+    command: bash run_pipeline.sh
