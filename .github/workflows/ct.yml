@@ -1,0 +1,46 @@
+name: Continuous Training
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/data.csv"
+      - "params.yaml"
+      - "dvc.yaml"
+      - "src/**"
+      - "requirements.txt"
+      - ".github/workflows/ct.yml"
+
+  workflow_dispatch:
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install dvc
+
+      - name: Run DVC pipeline
+        run: dvc repro
+
+      - name: Upload training results
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-dropout-model-and-reports
+          path: |
+            models/
+            reports/
+          if-no-files-found: error
