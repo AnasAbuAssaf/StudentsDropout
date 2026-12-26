@@ -1,0 +1,75 @@
+stages:
+  validate:
+    cmd: python3 src/validate.py
+    deps:
+      - src/validate.py
+      - src/common.py
+      - data/data.csv
+    outs:
+      - data/valid.parquet
+      - reports/validation_report.json
+
+  split:
+    cmd: python3 src/split.py
+    deps:
+      - src/split.py
+      - src/common.py
+      - data/valid.parquet
+    params:
+      - seed
+      - split.near_dup_eps
+      - split.test_size
+    outs:
+      - data/clean.parquet
+      - data/split_ids.csv
+      - reports/split_report.json
+
+  features:
+    cmd: python3 src/features.py
+    deps:
+      - src/features.py
+      - src/common.py
+      - data/clean.parquet
+    params:
+      - seed
+      - prediction_point
+    outs:
+      - data/features_pit.parquet
+
+  label_audit:
+    cmd: python3 src/label_audit.py
+    deps:
+      - src/label_audit.py
+      - src/common.py
+      - data/clean.parquet
+      - data/split_ids.csv
+      - data/features_pit.parquet
+    params:
+      - seed
+      - prediction_point
+      - label_audit.kappa_threshold
+      - label_audit.annotator2_noise
+      - label_audit.sample
+      - label_audit.label_issue_limit
+    outs:
+      - data/labels_v1.csv
+      - reports/kappa.json
+      - reports/label_issues.csv
+
+  train:
+    cmd: python3 src/train.py
+    deps:
+      - src/train.py
+      - src/common.py
+      - data/features_pit.parquet
+      - data/labels_v1.csv
+      - data/split_ids.csv
+    params:
+      - prediction_point
+      - max_missing_rate
+      - model
+      - preprocessing
+    outs:
+      - models/model.joblib
+      - models/model_meta.json
+      - reports/metrics.json

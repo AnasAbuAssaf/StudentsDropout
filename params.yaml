@@ -1,0 +1,28 @@
+seed: 42
+
+prediction_point: sem1
+
+max_missing_rate: 0.05
+
+split:
+  near_dup_eps: 1.0
+  test_size: 0.20
+
+label_audit:
+  kappa_threshold: 0.60
+  annotator2_noise: 0.08
+  sample: 300
+  label_issue_limit: 0.20
+
+model:
+  algorithm: logistic_regression
+  max_iter: 2000
+  class_weight: balanced
+
+preprocessing:
+  numeric_imputer: median
+  add_missing_indicators: true
+  scaler: standard
+  categorical_encoder: one_hot
+  handle_unknown: ignore
+  min_frequency: 20

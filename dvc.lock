@@ -1,0 +1,178 @@
+schema: '2.0'
+stages:
+  validate:
+    cmd: python3 src/validate.py
+    deps:
+    - path: data/data.csv
+      hash: md5
+      md5: ee29c9ee9ea60654b5bb0a161c0a473d
+      size: 533230
+    - path: src/common.py
+      hash: md5
+      md5: 1f4b4dd90ff26c389b2709da292271c2
+      size: 13472
+    - path: src/validate.py
+      hash: md5
+      md5: 4b5fba50b0557feb8f726a720b703aa7
+      size: 3219
+    outs:
+    - path: data/valid.parquet
+      hash: md5
+      md5: 5e82f85adce7a9c019b10eecaeacfd81
+      size: 144601
+    - path: reports/validation_report.json
+      hash: md5
+      md5: 3523351ac94feed80dd748ab1751dcdf
+      size: 327
+  split:
+    cmd: python3 src/split.py
+    deps:
+    - path: data/valid.parquet
+      hash: md5
+      md5: 5e82f85adce7a9c019b10eecaeacfd81
+      size: 144601
+    - path: src/common.py
+      hash: md5
+      md5: 1f4b4dd90ff26c389b2709da292271c2
+      size: 13472
+    - path: src/split.py
+      hash: md5
+      md5: 9226347699d857d94978377b86101ae2
+      size: 5767
+    params:
+      params.yaml:
+        seed: 42
+        split.near_dup_eps: 1.0
+        split.test_size: 0.2
+    outs:
+    - path: data/clean.parquet
+      hash: md5
+      md5: a0e6313de335e63a0fc927807a2b8dcf
+      size: 144536
+    - path: data/split_ids.csv
+      hash: md5
+      md5: 2298756bee340115ed241c86643163f1
+      size: 55288
+    - path: reports/split_report.json
+      hash: md5
+      md5: 851f8ebf609432873e81ea89289abd61
+      size: 345
+  features:
+    cmd: python3 src/features.py
+    deps:
+    - path: data/clean.parquet
+      hash: md5
+      md5: a0e6313de335e63a0fc927807a2b8dcf
+      size: 144536
+    - path: src/common.py
+      hash: md5
+      md5: 1f4b4dd90ff26c389b2709da292271c2
+      size: 13472
+    - path: src/features.py
+      hash: md5
+      md5: 1d76a644c37feeed16f08f8a8784a5c7
+      size: 7341
+    params:
+      params.yaml:
+        prediction_point: sem1
+        seed: 42
+    outs:
+    - path: data/features_pit.parquet
+      hash: md5
+      md5: db531ecbff82ff28c71397f8d1cc7fd5
+      size: 111039
+  label_audit:
+    cmd: python3 src/label_audit.py
+    deps:
+    - path: data/clean.parquet
+      hash: md5
+      md5: a0e6313de335e63a0fc927807a2b8dcf
+      size: 144536
+    - path: data/features_pit.parquet
+      hash: md5
+      md5: db531ecbff82ff28c71397f8d1cc7fd5
+      size: 111039
+    - path: data/split_ids.csv
+      hash: md5
+      md5: 2298756bee340115ed241c86643163f1
+      size: 55288
+    - path: src/common.py
+      hash: md5
+      md5: 1f4b4dd90ff26c389b2709da292271c2
+      size: 13472
+    - path: src/label_audit.py
+      hash: md5
+      md5: 12b3802d7f2469c70f19d0133eb7c28d
+      size: 5718
+    params:
+      params.yaml:
+        label_audit.annotator2_noise: 0.08
+        label_audit.kappa_threshold: 0.6
+        label_audit.label_issue_limit: 0.2
+        label_audit.sample: 300
+        prediction_point: sem1
+        seed: 42
+    outs:
+    - path: data/labels_v1.csv
+      hash: md5
+      md5: bcd0cbfd64a11a8cf29a8ffe03a0e2cd
+      size: 132041
+    - path: reports/kappa.json
+      hash: md5
+      md5: c652390c72a889a2231ec9a32a89647a
+      size: 119
+    - path: reports/label_issues.csv
+      hash: md5
+      md5: 71e04655f76f1cb2093ea035e624013e
+      size: 6169
+  train:
+    cmd: python3 src/train.py
+    deps:
+    - path: data/features_pit.parquet
+      hash: md5
+      md5: db531ecbff82ff28c71397f8d1cc7fd5
+      size: 111039
+    - path: data/labels_v1.csv
+      hash: md5
+      md5: bcd0cbfd64a11a8cf29a8ffe03a0e2cd
+      size: 132041
+    - path: data/split_ids.csv
+      hash: md5
+      md5: 2298756bee340115ed241c86643163f1
+      size: 55288
+    - path: src/common.py
+      hash: md5
+      md5: 1f4b4dd90ff26c389b2709da292271c2
+      size: 13472
+    - path: src/train.py
+      hash: md5
+      md5: 27b8f4323fdb0dace6ee826d8a3c0db2
+      size: 4610
+    params:
+      params.yaml:
+        max_missing_rate: 0.05
+        model:
+          algorithm: logistic_regression
+          max_iter: 2000
+          class_weight: balanced
+        prediction_point: sem1
+        preprocessing:
+          numeric_imputer: median
+          add_missing_indicators: true
+          scaler: standard
+          categorical_encoder: one_hot
+          handle_unknown: ignore
+          min_frequency: 20
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: 8f221779a3f4e65e43c875213e4854a2
+      size: 12778
+    - path: models/model_meta.json
+      hash: md5
+      md5: d27346ff66dd05d57ae8d879eaba62f4
+      size: 1479
+    - path: reports/metrics.json
+      hash: md5
+      md5: bcc04d7f5c4af1f72ba05d050a5d8840
+      size: 182

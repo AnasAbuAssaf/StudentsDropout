@@ -14,15 +14,11 @@ from sklearn.model_selection import StratifiedGroupKFold, cross_val_predict
 
 from common import *
 
-# عتبة κ تُحدَّد مسبقاً (0.60 فأكثر = «substantial» عند Landis & Koch)
-KAPPA_THRESHOLD = 0.60     # fixed in advance (Landis & Koch: >= 0.6 'substantial')
-# محاكاة: المرمّز الثاني يقلب 8% من التسميات
-ANNOTATOR2_NOISE = 0.08    # SIMULATED second annotator: flips 8% of labels
-# حجم العيّنة مزدوجة الترميز
-SAMPLE = 300
-# أقصى نسبة صفوف مشتبه بها قبل أن نتوقف للتحقيق (20%)
-LABEL_ISSUE_LIMIT = 0.20   # share of train rows flagged above which we stop and investigate
-
+# Load label audit settings from params.yaml
+KAPPA_THRESHOLD = PARAMS["label_audit"]["kappa_threshold"]
+ANNOTATOR2_NOISE = PARAMS["label_audit"]["annotator2_noise"]
+SAMPLE = PARAMS["label_audit"]["sample"]
+LABEL_ISSUE_LIMIT = PARAMS["label_audit"]["label_issue_limit"]
 # دمج البيانات النظيفة مع عمود التقسيم
 df = pd.read_parquet(DATA / "clean.parquet").merge(pd.read_csv(DATA / "split_ids.csv")[["student_id", "split"]], on="student_id")
 # نعمل على جزء التدريب فقط حتى لا يتسرب شيء من الاختبار

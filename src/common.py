@@ -12,7 +12,13 @@ from pathlib import Path
 import os
 import numpy as np
 import pandas as pd
+import yaml
 
+# Load project configuration
+PARAMS_PATH = Path(__file__).resolve().parents[1] / "params.yaml"
+
+with open(PARAMS_PATH, "r", encoding="utf-8") as f:
+    PARAMS = yaml.safe_load(f)
 # جذر المشروع = المجلد الأب لمجلد src؛ منه نبني كل المسارات
 ROOT = Path(__file__).resolve().parents[1]
 # مسارات المجلدات: البيانات، التقارير، النماذج
@@ -27,7 +33,7 @@ for _d in (DATA / "raw", REPORTS, MODELS, ROOT / "feature_repo" / "data"):
     _d.mkdir(parents=True, exist_ok=True)
 
 # بذرة عشوائية ثابتة لإعادة إنتاج النتائج نفسها في كل تشغيل
-SEED = 42
+SEED = PARAMS["seed"]
 # اسم عمود الهدف، والفئة الموجبة = الانسحاب (Dropout)
 TARGET, POSITIVE = "target", "Dropout"
 # كل فئات الهدف المسموحة (يتحقق منها عقد البيانات في P2)
@@ -35,9 +41,9 @@ CLASSES_ALL = ["Dropout", "Enrolled", "Graduate"]
 # نطاق المشكلة (P1): نستبعد Enrolled لأن طلابها بلا نتيجة نهائية بعد (بيانات مُراقَبة censored) فلا تصلح كتسميات
 SCOPE_CLASSES = ["Dropout", "Graduate"]   # P1 scope: 'Enrolled' has no final outcome yet (censored)
 # لحظة التنبؤ t₀: enroll = عند التسجيل | sem1 = نهاية الفصل الأول | sem2 = نهاية الفصل الثاني
-PREDICTION_POINT = "sem1"                 # t0 = end of 1st semester: "enroll" | "sem1" | "sem2"
+PREDICTION_POINT = PARAMS["prediction_point"]                # t0 = end of 1st semester: "enroll" | "sem1" | "sem2"
 # عتبة العقد: أقصى نسبة فقد مسموحة في أي عمود (تستخدمها بوابة P5)
-MAX_MISSING_RATE = 0.05                   # contract threshold used by the P5 gate
+MAX_MISSING_RATE = PARAMS["max_missing_rate"]                   # contract threshold used by the P5 gate
 
 # ---- column groups (names AFTER normalisation) -------------------------------------
 # ميزات رقمية تُعرف عند التسجيل
@@ -186,27 +192,51 @@ def approval_rate(approved, enrolled):
 
 # ---- ONE preprocessing + model object (P5 + P6) ------------------------------------
 # بناء كائن Pipeline واحد يجمع المعالجة والنموذج؛ يُدرَّب ويُحفظ ويُحمَّل في الخدمة كما هو (P5 + P6)
+
 def make_pipeline(features, model=None):
-    # الاستيراد داخل الدالة حتى لا تُحمَّل المكتبات إلا عند الحاجة
     from sklearn.compose import ColumnTransformer
     from sklearn.impute import SimpleImputer
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import Pipeline
     from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-    # الأعمدة الفئوية الموجودة ضمن الميزات المطلوبة
+    prep = PARAMS["preprocessing"]
+    model_cfg = PARAMS["model"]
+
     cat = [c for c in ENROLL_CAT if c in features]
-    # الباقي رقمي (ويشمل الثنائي)
     num = [c for c in features if c not in cat]
-    # معالجة مختلفة لكل نوع من الأعمدة
+
+    if prep["scaler"] != "standard":
+        raise ValueError(f"Unsupported scaler: {prep['scaler']}")
+
+    if prep["categorical_encoder"] != "one_hot":
+        raise ValueError(
+            f"Unsupported categorical encoder: {prep['categorical_encoder']}"
+        )
+
+    if model_cfg["algorithm"] != "logistic_regression":
+        raise ValueError(
+            f"Unsupported model algorithm: {model_cfg['algorithm']}"
+        )
+
     pre = ColumnTransformer([
-        # للرقمي: ملء الفقد بالوسيط + أعمدة مؤشر الفقد (add_indicator) ثم توحيد القياس
-        ("num", Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True)),
-                          ("scale", StandardScaler())]), num),
-        # للفئوي: One-Hot. القيمة غير المعروفة تصبح أصفاراً بدل أن تُسقط الخدمة، والفئات الأقل من 20 مشاهدة تُدمج
-        ("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=20), cat),
+        ("num", Pipeline([
+            ("impute", SimpleImputer(
+                strategy=prep["numeric_imputer"],
+                add_indicator=prep["add_missing_indicators"]
+            )),
+            ("scale", StandardScaler())
+        ]), num),
+
+        ("cat", OneHotEncoder(
+            handle_unknown=prep["handle_unknown"],
+            min_frequency=prep["min_frequency"]
+        ), cat),
     ])
-    # النموذج الافتراضي: انحدار لوجستي بأوزان متوازنة لأن الفئتين غير متساويتين
-    clf = model if model is not None else LogisticRegression(max_iter=2000, class_weight="balanced")
-    # كل الإحصاءات (وسيط، متوسط، فئات) تُتعلَّم من بيانات التدريب فقط عند fit
+
+    clf = model if model is not None else LogisticRegression(
+        max_iter=model_cfg["max_iter"],
+        class_weight=model_cfg["class_weight"]
+    )
+
     return Pipeline([("pre", pre), ("clf", clf)])

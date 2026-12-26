@@ -14,10 +14,9 @@ from sklearn.preprocessing import StandardScaler
 
 from common import *
 
-# نصف قطر شبه التكرار في فضاء الميزات المعيَّرة (ε). الصفان الأقرب منه يُعدّان شبه نسختين
-NEAR_DUP_EPS = 1.0     # radius in standardised feature space
-# نسبة الاختبار 20%
-TEST_SIZE = 0.20
+# Load split settings from params.yaml
+NEAR_DUP_EPS = PARAMS["split"]["near_dup_eps"]
+TEST_SIZE = PARAMS["split"]["test_size"]
 
 # قراءة البيانات الصالحة من مرحلة التحقق
 df = pd.read_parquet(DATA / "valid.parquet")
