@@ -13,7 +13,13 @@ python3 src/features.py
 echo "=== Step 4: Audit labels ==="
 python3 src/label_audit.py
 
-echo "=== Step 5: Train model ==="
+echo "=== Step 5: Optimize hyperparameters ==="
+python3 src/tune.py
+
+echo "=== Step 6: Train optimized model ==="
 python3 src/train.py
+
+echo "=== Step 7: Evaluate model ==="
+python3 src/evaluate.py
 
 echo "=== Pipeline completed successfully ==="

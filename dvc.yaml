@@ -56,6 +56,23 @@ stages:
       - reports/kappa.json
       - reports/label_issues.csv
 
+  tune:
+    cmd: python3 src/tune.py
+    deps:
+      - src/tune.py
+      - src/common.py
+      - data/features_pit.parquet
+      - data/labels_v1.csv
+      - data/split_ids.csv
+    params:
+      - seed
+      - prediction_point
+      - model
+      - preprocessing
+    outs:
+      - reports/best_params.json
+      - reports/tuning_results.csv
+
   train:
     cmd: python3 src/train.py
     deps:
@@ -64,6 +81,7 @@ stages:
       - data/features_pit.parquet
       - data/labels_v1.csv
       - data/split_ids.csv
+      - reports/best_params.json
     params:
       - prediction_point
       - max_missing_rate
@@ -72,7 +90,6 @@ stages:
     outs:
       - models/model.joblib
       - models/model_meta.json
-      - reports/metrics.json
 
   evaluate:
     cmd: python3 src/evaluate.py
