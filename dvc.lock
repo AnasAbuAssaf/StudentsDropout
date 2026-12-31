@@ -176,3 +176,38 @@ stages:
       hash: md5
       md5: bcc04d7f5c4af1f72ba05d050a5d8840
       size: 182
+  evaluate:
+    cmd: python3 src/evaluate.py
+    deps:
+    - path: data/features_pit.parquet
+      hash: md5
+      md5: db531ecbff82ff28c71397f8d1cc7fd5
+      size: 111039
+    - path: data/labels_v1.csv
+      hash: md5
+      md5: bcd0cbfd64a11a8cf29a8ffe03a0e2cd
+      size: 132041
+    - path: data/split_ids.csv
+      hash: md5
+      md5: 2298756bee340115ed241c86643163f1
+      size: 55288
+    - path: models/model.joblib
+      hash: md5
+      md5: 8f221779a3f4e65e43c875213e4854a2
+      size: 12778
+    - path: src/common.py
+      hash: md5
+      md5: 1f4b4dd90ff26c389b2709da292271c2
+      size: 13472
+    - path: src/evaluate.py
+      hash: md5
+      md5: 873f7dc2f2d6d713820ee9aab6ccaf50
+      size: 2245
+    params:
+      params.yaml:
+        prediction_point: sem1
+    outs:
+    - path: reports/evaluation_report.json
+      hash: md5
+      md5: 573547a9e1ff2e14f46e6cb8c084d9a7
+      size: 1034

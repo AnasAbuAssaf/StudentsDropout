@@ -73,3 +73,17 @@ stages:
       - models/model.joblib
       - models/model_meta.json
       - reports/metrics.json
+
+  evaluate:
+    cmd: python3 src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - src/common.py
+      - data/features_pit.parquet
+      - data/labels_v1.csv
+      - data/split_ids.csv
+      - models/model.joblib
+    params:
+      - prediction_point
+    outs:
+      - reports/evaluation_report.json
